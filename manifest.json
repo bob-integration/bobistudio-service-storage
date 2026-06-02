@@ -1,0 +1,39 @@
+{
+  "id": "storage",
+  "label": "Stockage",
+  "nav_tab": "storage",
+  "tab_template": "storage/settings_tab.html",
+  "settings_keys": {
+    "storage_vmid": {
+      "type": "int",
+      "default": 0
+    },
+    "storage_ip": {
+      "type": "str",
+      "default": ""
+    },
+    "storage_media_dir": {
+      "type": "str",
+      "default": "/mnt/media"
+    },
+    "storage_http_port": {
+      "type": "int",
+      "default": 8090
+    },
+    "storage_username": {
+      "type": "str",
+      "default": "admin"
+    },
+    "storage_password": {
+      "type": "str",
+      "default": ""
+    },
+    "storage_filebrowser_version": {
+      "type": "str",
+      "default": "2.31.2"
+    }
+  },
+  "version": "0.1.0",
+  "order": 3,
+  "description": "Volume média partagé — container Filebrowser donnant accès web au répertoire média monté dans tous les containers enregistreur, lecteur et stills."
+}

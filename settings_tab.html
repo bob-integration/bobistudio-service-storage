@@ -1,0 +1,79 @@
+<div id="set-tab-storage" class="set-tab-content" style="display:none">
+    <h2>Stockage — volume média partagé</h2>
+    <div class="meta" style="margin-bottom:var(--space-3)">
+        Container dédié exécutant <strong>Filebrowser</strong> : accès web au volume média
+        partagé entre les containers enregistreur, lecteur et stills.
+    </div>
+
+    <div class="tabs" style="margin-bottom:var(--space-4); border-bottom:1px solid var(--border-soft)">
+        <button class="tab active" id="storage-subtab-btn-status"
+                onclick="switchStorageSub('status')">État</button>
+        <button class="tab" id="storage-subtab-btn-container"
+                onclick="switchStorageSub('container')">Container</button>
+    </div>
+
+    <!-- ─── État ─── -->
+    <div id="storage-sub-status">
+        <div class="row" style="align-items:center; gap:var(--space-3); margin-bottom:var(--space-3)">
+            <span id="storage_state_badge" class="badge" style="font-size:0.95em">—</span>
+            <button class="btn" onclick="rafraichirStorage()">Rafraîchir</button>
+        </div>
+        <div class="form">
+            <div class="row">
+                <div class="field" style="flex:1"><label>VMID</label>
+                    <div id="storage_status_vmid" class="meta">—</div></div>
+                <div class="field" style="flex:1"><label>Hostname</label>
+                    <div id="storage_status_host" class="meta">—</div></div>
+                <div class="field" style="flex:1"><label>IP</label>
+                    <div id="storage_status_ip" class="meta" style="font-family:var(--font-mono); font-size:0.85em">—</div></div>
+                <div class="field" style="flex:1"><label>Répertoire</label>
+                    <div id="storage_status_dir" class="meta" style="font-family:var(--font-mono); font-size:0.85em">—</div></div>
+            </div>
+            <div class="row" style="margin-top:var(--space-2)">
+                <div class="field" style="flex:1"><label>Interface web</label>
+                    <div id="storage_status_url" class="meta">—</div></div>
+            </div>
+        </div>
+        <div id="storage_status_error" class="meta" style="margin-top:var(--space-2); color:var(--status-stopped-fg)"></div>
+    </div>
+
+    <!-- ─── Container ─── -->
+    <div id="storage-sub-container" style="display:none">
+        <h3>Déployer le container stockage</h3>
+        <div class="form">
+            <div class="row" style="align-items:center; flex-wrap:wrap; gap:var(--space-2)">
+                <div class="field"><label>VMID (vide = auto)</label>
+                    <input type="number" id="s_storage_vmid" placeholder="auto" style="width:110px"></div>
+                <button class="btn btn-blue" onclick="deployerStorage()">Déployer</button>
+                <span id="storage_deploy_status" class="meta"></span>
+            </div>
+            <pre id="storage_deploy_log" style="display:none; margin-top:var(--space-3); max-height:300px; overflow:auto;
+                 background:var(--bg-input); border:1px solid var(--border-soft); border-radius:4px;
+                 padding:var(--space-2); font-size:0.82em; white-space:pre-wrap; line-height:1.4"></pre>
+        </div>
+
+        <h3 style="margin-top:var(--space-4)">Configuration</h3>
+        <div class="form">
+            <div class="row" style="flex-wrap:wrap; gap:var(--space-2)">
+                <div class="field"><label>Répertoire hôte</label>
+                    <input type="text" id="s_storage_media_dir" value="/mnt/media" class="wide"></div>
+                <div class="field"><label>Port HTTP</label>
+                    <input type="number" id="s_storage_http_port" value="8090"></div>
+                <div class="field"><label>Utilisateur</label>
+                    <input type="text" id="s_storage_username" value="admin"></div>
+                <div class="field"><label>Version Filebrowser</label>
+                    <input type="text" id="s_storage_version" value="2.31.2" class="wide"></div>
+                <button class="btn btn-green" onclick="appliquerStorage()">Appliquer</button>
+            </div>
+            <div id="storage_msg" class="meta" style="margin-top:var(--space-2)"></div>
+        </div>
+
+        <h3 style="margin-top:var(--space-4); color:var(--status-error-fg)">Zone dangereuse</h3>
+        <div class="form">
+            <div class="row" style="align-items:center; gap:var(--space-3)">
+                <button class="btn btn-red" onclick="supprimerStorage()">Supprimer le container stockage</button>
+                <span class="meta">Détruit le container et réinitialise les settings.</span>
+            </div>
+        </div>
+    </div>
+</div>
