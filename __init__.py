@@ -186,7 +186,7 @@ def register_routes(bp):
         def _run():
             ok, msg = destroy_storage()
             from app.database import db_add_alert
-            db_add_alert(f"Stockage : {msg}", "info" if ok else "warning")
+            db_add_alert(f"Stockage : {msg}", "info" if ok else "warning", kind="disk")
         threading.Thread(target=_run, daemon=True).start()
         return jsonify({"status": "suppression_en_cours"})
 
