@@ -1,22 +1,19 @@
 <div id="set-tab-storage" class="set-tab-content" style="display:none">
-    <h2>Stockage — volume média partagé</h2>
-    <div class="meta" style="margin-bottom:var(--space-3)">
-        Container dédié exécutant <strong>Filebrowser</strong> : accès web au volume média
-        partagé entre les containers enregistreur, lecteur et stills.
-    </div>
+    <h2>{{ _('service.storage.stockage_volume_media_partage') }}</h2>
+    <div class="meta" style="margin-bottom:var(--space-3)">{{ _('service.storage.container_dedie_executant_filebrowser_ac')|safe }}</div>
 
     <div class="tabs" style="margin-bottom:var(--space-4); border-bottom:1px solid var(--border-soft)">
         <button class="tab active" id="storage-subtab-btn-status"
-                onclick="switchStorageSub('status')">État</button>
+                onclick="switchStorageSub('status')">{{ _('service.storage.etat') }}</button>
         <button class="tab" id="storage-subtab-btn-container"
                 onclick="switchStorageSub('container')">Container</button>
     </div>
 
-    <!-- ─── État ─── -->
+    <!-- ─── {{ _('service.storage.etat') }} ─── -->
     <div id="storage-sub-status">
         <div class="row" style="align-items:center; gap:var(--space-3); margin-bottom:var(--space-3)">
             <span id="storage_state_badge" class="badge" style="font-size:0.95em">—</span>
-            <button class="btn" onclick="rafraichirStorage()">Rafraîchir</button>
+            <button class="btn" onclick="rafraichirStorage()">{{ _('service.storage.rafraichir') }}</button>
         </div>
         <div class="form">
             <div class="row">
@@ -26,11 +23,11 @@
                     <div id="storage_status_host" class="meta">—</div></div>
                 <div class="field" style="flex:1"><label>IP</label>
                     <div id="storage_status_ip" class="meta" style="font-family:var(--font-mono); font-size:0.85em">—</div></div>
-                <div class="field" style="flex:1"><label>Répertoire</label>
+                <div class="field" style="flex:1"><label>{{ _('service.storage.repertoire') }}</label>
                     <div id="storage_status_dir" class="meta" style="font-family:var(--font-mono); font-size:0.85em">—</div></div>
             </div>
             <div class="row" style="margin-top:var(--space-2)">
-                <div class="field" style="flex:1"><label>Interface web</label>
+                <div class="field" style="flex:1"><label>{{ _('service.storage.interface_web') }}</label>
                     <div id="storage_status_url" class="meta">—</div></div>
             </div>
         </div>
@@ -39,12 +36,12 @@
 
     <!-- ─── Container ─── -->
     <div id="storage-sub-container" style="display:none">
-        <h3>Déployer le container stockage</h3>
+        <h3>{{ _('service.storage.deployer_le_container_stockage') }}</h3>
         <div class="form">
             <div class="row" style="align-items:center; flex-wrap:wrap; gap:var(--space-2)">
-                <div class="field"><label>VMID (vide = auto)</label>
+                <div class="field"><label>{{ _('service.storage.vmid_vide_auto') }}</label>
                     <input type="number" id="s_storage_vmid" placeholder="auto" style="width:110px"></div>
-                <button class="btn btn-blue" onclick="deployerStorage()">Déployer</button>
+                <button class="btn btn-blue" onclick="deployerStorage()">{{ _('service.storage.deployer') }}</button>
                 <span id="storage_deploy_status" class="meta"></span>
             </div>
             <pre id="storage_deploy_log" style="display:none; margin-top:var(--space-3); max-height:300px; overflow:auto;
@@ -55,24 +52,24 @@
         <h3 style="margin-top:var(--space-4)">Configuration</h3>
         <div class="form">
             <div class="row" style="flex-wrap:wrap; gap:var(--space-2)">
-                <div class="field"><label>Répertoire hôte</label>
+                <div class="field"><label>{{ _('service.storage.repertoire_hote') }}</label>
                     <input type="text" id="s_storage_media_dir" value="/mnt/media" class="wide"></div>
-                <div class="field"><label>Port HTTP</label>
+                <div class="field"><label>{{ _('service.storage.port_http') }}</label>
                     <input type="number" id="s_storage_http_port" value="8090"></div>
-                <div class="field"><label>Utilisateur</label>
+                <div class="field"><label>{{ _('service.storage.utilisateur') }}</label>
                     <input type="text" id="s_storage_username" value="admin"></div>
-                <div class="field"><label>Version Filebrowser</label>
+                <div class="field"><label>{{ _('service.storage.version_filebrowser') }}</label>
                     <input type="text" id="s_storage_version" value="2.31.2" class="wide"></div>
-                <button class="btn btn-green" onclick="appliquerStorage()">Appliquer</button>
+                <button class="btn btn-green" onclick="appliquerStorage()">{{ _('service.storage.appliquer') }}</button>
             </div>
             <div id="storage_msg" class="meta" style="margin-top:var(--space-2)"></div>
         </div>
 
-        <h3 style="margin-top:var(--space-4); color:var(--status-error-fg)">Zone dangereuse</h3>
+        <h3 style="margin-top:var(--space-4); color:var(--status-error-fg)">{{ _('service.storage.zone_dangereuse') }}</h3>
         <div class="form">
             <div class="row" style="align-items:center; gap:var(--space-3)">
-                <button class="btn btn-red" onclick="supprimerStorage()">Supprimer le container stockage</button>
-                <span class="meta">Détruit le container et réinitialise les settings.</span>
+                <button class="btn btn-red" onclick="supprimerStorage()">{{ _('service.storage.supprimer_le_container_stockage') }}</button>
+                <span class="meta">{{ _('service.storage.detruit_le_container_et_reinitialise_les') }}</span>
             </div>
         </div>
     </div>
