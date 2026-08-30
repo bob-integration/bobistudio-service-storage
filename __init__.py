@@ -55,7 +55,11 @@ def status():
             proxmox_status = c.get("status")
             running        = proxmox_status == "running"
 
+    # ★ « ACTIVÉ » = LE CONTENEUR EST DÉPLOYÉ. Ce service n'a pas d'interrupteur :
+    # on l'active en le déployant. Sans cette clé, la page ne pouvait rien dire et
+    # affichait « — », qu'il soit déployé ou pas.
     return {
+        "enabled": bool(vmid),
         "vmid":           vmid or None,
         "ip":             ip or None,
         "hostname":       hostname,
