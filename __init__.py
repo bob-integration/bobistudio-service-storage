@@ -429,6 +429,7 @@ def visible_folders(user, project_id=None):
         if pid is not None and not manager and pid not in member:
             continue
         out.append({"id": g["id"], "name": _grant_label(g, conns), "conn_id": g["conn_id"],
+                    "conn_name": conns[g["conn_id"]]["name"], "label": (g.get("label") or "").strip(),
                     "path": g["path"], "project_id": pid, "project": names.get(pid),
                     "type": conns[g["conn_id"]]["type"], "mounted": _orch_mounted(g["conn_id"])})
     return out
