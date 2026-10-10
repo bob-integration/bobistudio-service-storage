@@ -736,6 +736,35 @@ def register_routes(bp):
         kick()
         return jsonify({"ok": True})
 
+    @bp.route("/api/storage/install-tools", methods=["POST"])
+    @require_perm("settings.edit")
+    def storage_install_tools():
+        """Installe cifs-utils + nfs-common sur l'orchestrateur ou sur un nœud — geste EXPLICITE
+        proposé là où un montage échoue sur « outils absents » (installation antérieure à leur
+        ajout dans les installeurs). `apt-get update` d'abord : un index périmé rend des 404."""
+        from app.database import db_get_node
+        from app import node_driver
+        target = str((request.json or {}).get("target") or "")
+        cmd = ("export DEBIAN_FRONTEND=noninteractive; apt-get update -qq && "
+               "apt-get install -y -qq --no-install-recommends cifs-utils nfs-common")
+        if target == "orch":
+            try:
+                r = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, timeout=900)
+                ok, out = r.returncode == 0, (r.stderr or r.stdout or "")
+            except Exception as e:
+                ok, out = False, str(e)
+        elif target.startswith("node:") and target[5:].isdigit():
+            node = db_get_node(int(target[5:]))
+            if not node:
+                return jsonify({"ok": False, "error": "unknown"}), 404
+            rc, o, e = node_driver.host_exec(node, cmd, timeout=900)
+            ok, out = rc == 0, (e or o or "")
+        else:
+            return jsonify({"ok": False, "error": "target"}), 400
+        if ok:
+            kick()
+        return jsonify({"ok": ok, "detail": out[-400:]}), (200 if ok else 500)
+
     @bp.route("/api/storage/refresh", methods=["POST"])
     @require_perm("settings.edit")
     def storage_refresh():

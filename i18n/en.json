@@ -77,5 +77,8 @@
   "service.storage.err.other": "mount failed",
   "service.storage.invalide.type": "Unknown protocol.",
   "service.storage.invalide.required": "Name, server and share are required.",
-  "service.storage.invalide.server": "The server must not contain spaces or commas."
+  "service.storage.invalide.server": "The server must not contain spaces or commas.",
+  "service.storage.installer_outils": "Install the tools",
+  "service.storage.installation": "Installing…",
+  "service.storage.outils_orch": "The test runs on the controller, which lacks cifs-utils / nfs-common."
 }

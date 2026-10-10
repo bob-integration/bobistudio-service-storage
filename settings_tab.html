@@ -174,8 +174,23 @@
     const label = m.target === 'orch' ? T('service.storage.orchestrateur') : (m.label || ('#' + m.node_id));
     if (m.state === 'mounted')
       return `<span class="stg-mount is-ok" title="${E(m.checked_at || '')}"><b>${E(label)}</b> ${T('service.storage.monte')}</span>`;
-    return `<span class="stg-mount is-err" title="${E((m.detail || '') + (m.checked_at ? ' · ' + m.checked_at : ''))}"><b>${E(label)}</b> ${E(why(m.code))}</span>`;
+    const fix = m.code === 'tools'
+      ? ` <button class="btn btn-ghost" style="padding:0 6px" onclick="storageInstallTools(this, '${m.target}')">${T('service.storage.installer_outils')}</button>` : '';
+    return `<span class="stg-mount is-err" title="${E((m.detail || '') + (m.checked_at ? ' · ' + m.checked_at : ''))}"><b>${E(label)}</b> ${E(why(m.code))}${fix}</span>`;
   }
+  // Outils de montage absents (installation antérieure à leur ajout aux installeurs) : geste
+  // explicite, sur la machine concernée seulement.
+  window.storageInstallTools = async function (btn, target, after) {
+    btn.disabled = true; const lbl = btn.textContent; btn.textContent = T('service.storage.installation');
+    try {
+      const r = await fetch('/api/storage/install-tools', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                           body: JSON.stringify({target})});
+      const j = await r.json().catch(() => ({}));
+      if (!j.ok) { btn.disabled = false; btn.textContent = lbl; btn.title = j.detail || j.error || ''; btn.classList.add('btn-red'); return; }
+    } catch (e) { btn.disabled = false; btn.textContent = lbl; return; }
+    if (after) { after(); return; }
+    setTimeout(load, 3000);
+  };
   function mediaNodesWithout(c) {
     // Nœuds média sans ligne d'état : pas encore vus par la réconciliation → « en attente ».
     const seen = new Set((c.mounts || []).map(m => m.node_id).filter(x => x != null));
@@ -341,7 +356,13 @@
           ? T('service.storage.test_dossiers') + ' ' + f.slice(0, 30).map(x => `<span class="stg-path">${E(x)}</span>`).join(', ') + (f.length > 30 ? ' …' : '')
           : T('service.storage.test_vide');
       } else if (j.code === 'invalid') edMsg(invalid(j.detail), false);
-      else { edMsg(why(j.code), false); document.getElementById('stg-ed-folders').textContent = j.detail || ''; }
+      else {
+        edMsg(why(j.code), false);
+        const box = document.getElementById('stg-ed-folders'); box.textContent = j.detail || '';
+        if (j.code === 'tools') {     // le test tourne sur l'orchestrateur : c'est lui qu'il faut équiper
+          box.innerHTML = `${E(T('service.storage.outils_orch'))} <button class="btn" onclick="storageInstallTools(this, 'orch', storageTest)">${T('service.storage.installer_outils')}</button>`;
+        }
+      }
     } catch (e) { edMsg(String(e), false); }
   };
   window.storageSave = async function () {

@@ -77,5 +77,8 @@
   "service.storage.err.other": "échec du montage",
   "service.storage.invalide.type": "Protocole inconnu.",
   "service.storage.invalide.required": "Nom, serveur et partage sont requis.",
-  "service.storage.invalide.server": "Le serveur ne doit contenir ni espace ni virgule."
+  "service.storage.invalide.server": "Le serveur ne doit contenir ni espace ni virgule.",
+  "service.storage.installer_outils": "Installer les outils",
+  "service.storage.installation": "Installation…",
+  "service.storage.outils_orch": "Le test s'exécute sur l'orchestrateur, qui n'a pas cifs-utils / nfs-common."
 }
