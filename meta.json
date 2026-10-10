@@ -1,11 +1,18 @@
 {
-  "version": "0.1.0",
-  "published_at": "2026-06-01",
+  "version": "1.0.0",
+  "published_at": "2026-10-10",
   "changes": {
     "Nouveautés": [
-      "Version initiale"
+      "★ Le service devient l'infrastructure de stockage des médias : volume local de chaque nœud, connexions réseau SMB/NFS, accès par dossier.",
+      "Une connexion est montée en LECTURE SEULE sur l'orchestrateur (gérer et parcourir sans passer par un nœud) et sur les nœuds qui ont la capacité « média ». Identifiants dans un fichier 0600 transmis par l'entrée standard — jamais dans la ligne de commande.",
+      "Un accès donne UN dossier d'une connexion à un projet, ou à tous. Un conteneur média d'un projet voit ses dossiers sous /mnt/ext ; accorder ou retirer un accès prend effet dans les conteneurs déjà démarrés.",
+      "État du montage par nœud avec sa cause (identifiants refusés, partage introuvable, serveur injoignable…), test de connexion avant enregistrement, remontage automatique après le redémarrage d'un nœud.",
+      "Les partages de l'ancien gestionnaire de médias sont repris (accès « à tous » ou par projet). Les autorisations par UTILISATEUR n'ont pas d'équivalent : une alerte le signale."
     ],
     "Corrections": [],
+    "Retraits": [
+      "Le conteneur Filebrowser (époque Proxmox : VMID, LXC, volume unique) est retiré — son déploiement échouait depuis le passage en full-Docker."
+    ],
     "Bugs connus": []
   }
 }

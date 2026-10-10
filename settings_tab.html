@@ -1,76 +1,383 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+{# Onglet Réglages → Médias → Stockage : l'INFRASTRUCTURE de stockage.
+   Trois blocs, du plus physique au plus fin : volumes des nœuds → connexions réseau (où elles
+   sont montées, et sinon POURQUOI) → accès par dossier (quel projet voit quoi). #}
 <div id="set-tab-storage" class="set-tab-content" style="display:none">
-    <h2>{{ _('service.storage.stockage_volume_media_partage') }}</h2>
-    <div class="meta" style="margin-bottom:var(--space-3)">{{ _('service.storage.container_dedie_executant_filebrowser_ac')|safe }}</div>
+  <style>
+    .stg-section { margin-bottom: var(--space-5); }
+    .stg-head { display:flex; align-items:baseline; gap:var(--space-3); flex-wrap:wrap; margin-bottom:var(--space-2); }
+    .stg-head h3 { margin:0; }
+    .stg-head .stg-spacer { flex:1; }
+    .stg-card { background:var(--bg-elev); border:1px solid var(--border); border-radius:var(--radius);
+                padding:var(--space-3); margin-bottom:var(--space-3); }
+    .stg-card-top { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; }
+    .stg-card-top .stg-spacer { flex:1; }
+    .stg-name { font-weight:600; color:var(--text-strong); }
+    .stg-remote { font-family:var(--font-mono); font-size:0.85em; color:var(--text-muted); }
+    .stg-kind { font-size:0.72em; font-weight:600; letter-spacing:0.5px; padding:2px 7px; border-radius:3px;
+                border:1px solid var(--border); color:var(--text-muted); }
+    .stg-mounts { display:flex; gap:6px; flex-wrap:wrap; margin-top:var(--space-2); }
+    .stg-mount { display:inline-flex; align-items:center; gap:6px; font-size:0.8em; padding:2px 8px;
+                 border-radius:3px; border:1px solid var(--border-soft); background:var(--bg-input); }
+    .stg-mount b { font-weight:500; color:var(--text); }
+    .stg-mount.is-ok   { border-color:var(--status-running-fg); }
+    .stg-mount.is-err  { border-color:var(--status-stopped-fg); color:var(--status-stopped-fg); }
+    .stg-mount.is-wait { border-style:dashed; color:var(--text-muted); }
+    .stg-sub { margin-top:var(--space-3); padding-top:var(--space-2); border-top:1px solid var(--border-soft); }
+    .stg-sub-title { font-size:0.82em; font-weight:600; color:var(--text-muted); margin-bottom:6px; }
+    .stg-path { font-family:var(--font-mono); font-size:0.85em; }
+    .stg-problem { color:var(--status-stopped-fg); font-size:0.82em; }
+    .stg-editor { border-color:var(--accent); }
+    .stg-grid { display:grid; grid-template-columns: max-content 1fr; gap:var(--space-2) var(--space-3);
+                align-items:center; margin-bottom:var(--space-3); }
+    .stg-grid > .stg-label { font-size:0.82em; font-weight:600; color:var(--text-muted); }
+    .stg-fields { display:flex; gap:var(--space-2); flex-wrap:wrap; align-items:center; }
+    .stg-fields input, .stg-fields select { min-width: 0; }
+    .stg-actions { display:flex; gap:var(--space-2); align-items:center; flex-wrap:wrap; }
+    .stg-msg { font-size:0.85em; }
+    .stg-msg.is-ok { color:var(--status-running-fg); }
+    .stg-msg.is-err { color:var(--status-stopped-fg); }
+    .stg-picker { border:1px solid var(--border-soft); border-radius:var(--radius-small); background:var(--bg-input);
+                  max-height:260px; overflow:auto; margin:6px 0; }
+    .stg-picker-row { display:flex; align-items:center; gap:6px; padding:5px 9px; cursor:pointer; font-size:0.88em; }
+    .stg-picker-row:hover { background:var(--bg-hover); }
+    .stg-crumbs { font-family:var(--font-mono); font-size:0.85em; display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+    .stg-crumbs a { color:var(--accent); cursor:pointer; text-decoration:none; }
+    .stg-bar { display:inline-block; width:90px; height:6px; border-radius:3px; background:var(--bg-input);
+               border:1px solid var(--border-soft); vertical-align:middle; margin-right:6px; overflow:hidden; }
+    .stg-bar > i { display:block; height:100%; background:var(--accent); }
+    .stg-bar.is-high > i { background:var(--status-warning-fg); }
+    @media (max-width: 640px) { .stg-grid { grid-template-columns: 1fr; } }
+  </style>
 
-    <div class="tabs" style="margin-bottom:var(--space-4); border-bottom:1px solid var(--border-soft)">
-        <button class="tab active" id="storage-subtab-btn-status"
-                onclick="switchStorageSub('status')">{{ _('service.storage.etat') }}</button>
-        <button class="tab" id="storage-subtab-btn-container"
-                onclick="switchStorageSub('container')">Container</button>
+  <h2>{{ _('service.storage.titre') }}</h2>
+  <div class="meta" style="margin-bottom:var(--space-4)">{{ _('service.storage.intro') }}</div>
+
+  <!-- ─── 1. Volumes locaux ─── -->
+  <div class="stg-section">
+    <div class="stg-head"><h3>{{ _('service.storage.volumes_titre') }}</h3></div>
+    <div class="meta" style="margin:0 0 var(--space-2)">{{ _('service.storage.volumes_intro')|safe }}</div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th>{{ _('service.storage.col_noeud') }}</th>
+          <th>{{ _('service.storage.col_capacite') }}</th>
+          <th>{{ _('service.storage.col_dossier') }}</th>
+          <th>{{ _('service.storage.col_occupation') }}</th>
+        </tr></thead>
+        <tbody id="stg-volumes"><tr><td colspan="4" class="meta">{{ _('service.storage.chargement') }}</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── 2. Connexions réseau + accès ─── -->
+  <div class="stg-section">
+    <div class="stg-head">
+      <h3>{{ _('service.storage.connexions_titre') }}</h3>
+      <span class="stg-spacer"></span>
+      <button class="btn" onclick="storageRefresh(this)">{{ _('service.storage.reverifier') }}</button>
+      <button class="btn btn-blue" id="stg-add-btn" onclick="storageEdit(null)">{{ _('service.storage.ajouter_connexion') }}</button>
+    </div>
+    <div class="meta" style="margin:0 0 var(--space-3)">{{ _('service.storage.connexions_intro')|safe }}</div>
+
+    <!-- Éditeur de connexion (inline, pas de modale) -->
+    <div id="stg-editor" class="stg-card stg-editor" hidden>
+      <div class="stg-name" id="stg-ed-title" style="margin-bottom:var(--space-3)"></div>
+      <div class="stg-grid">
+        <div class="stg-label">{{ _('service.storage.f_nom') }}</div>
+        <div class="stg-fields"><input id="stg-f-name" class="wide" placeholder="{{ _('service.storage.f_nom_ph') }}"></div>
+
+        <div class="stg-label">{{ _('service.storage.f_type') }}</div>
+        <div class="stg-fields">
+          <select id="stg-f-type" onchange="storageTypeChanged()">
+            <option value="cifs">SMB / CIFS</option>
+            <option value="nfs">NFS</option>
+          </select>
+        </div>
+
+        <div class="stg-label">{{ _('service.storage.f_serveur') }}</div>
+        <div class="stg-fields">
+          <input id="stg-f-server" class="wide" placeholder="nas01.studio.local">
+          <span class="meta" id="stg-f-share-lbl" style="margin:0"></span>
+          <input id="stg-f-share" class="wide" placeholder="">
+        </div>
+
+        <div class="stg-label stg-cifs-only">{{ _('service.storage.f_compte') }}</div>
+        <div class="stg-fields stg-cifs-only">
+          <input id="stg-f-user" placeholder="{{ _('service.storage.f_utilisateur') }}" autocomplete="off">
+          <input id="stg-f-domain" placeholder="{{ _('service.storage.f_domaine') }}" autocomplete="off">
+          <input id="stg-f-pass" type="password" placeholder="{{ _('service.storage.f_mdp') }}" autocomplete="new-password">
+        </div>
+
+        <div class="stg-label">{{ _('service.storage.f_options') }}</div>
+        <div class="stg-fields">
+          <input id="stg-f-opts" class="xwide" placeholder="vers=3.0">
+          <span class="meta" style="margin:0">{{ _('service.storage.f_options_aide') }}</span>
+        </div>
+      </div>
+      <div class="meta" id="stg-f-account-help" style="margin:0 0 var(--space-3)"></div>
+      <div class="stg-actions">
+        <button class="btn" onclick="storageTest()">{{ _('service.storage.tester') }}</button>
+        <button class="btn btn-green" onclick="storageSave()">{{ _('service.storage.enregistrer') }}</button>
+        <button class="btn btn-ghost" onclick="storageEdit(undefined)">{{ _('service.storage.annuler') }}</button>
+        <span class="stg-msg" id="stg-ed-msg"></span>
+      </div>
+      <div id="stg-ed-folders" class="meta" style="margin-top:var(--space-2)"></div>
     </div>
 
-    <!-- ─── {{ _('service.storage.etat') }} ─── -->
-    <div id="storage-sub-status">
-        <div class="row" style="align-items:center; gap:var(--space-3); margin-bottom:var(--space-3)">
-            <span id="storage_state_badge" class="badge" style="font-size:0.95em">—</span>
-            <button class="btn" onclick="rafraichirStorage()">{{ _('service.storage.rafraichir') }}</button>
-        </div>
-        <div class="form">
-            <div class="row">
-                <div class="field" style="flex:1"><label>VMID</label>
-                    <div id="storage_status_vmid" class="meta">—</div></div>
-                <div class="field" style="flex:1"><label>Hostname</label>
-                    <div id="storage_status_host" class="meta">—</div></div>
-                <div class="field" style="flex:1"><label>IP</label>
-                    <div id="storage_status_ip" class="meta" style="font-family:var(--font-mono); font-size:0.85em">—</div></div>
-                <div class="field" style="flex:1"><label>{{ _('service.storage.repertoire') }}</label>
-                    <div id="storage_status_dir" class="meta" style="font-family:var(--font-mono); font-size:0.85em">—</div></div>
-            </div>
-            <div class="row" style="margin-top:var(--space-2)">
-                <div class="field" style="flex:1"><label>{{ _('service.storage.interface_web') }}</label>
-                    <div id="storage_status_url" class="meta">—</div></div>
-            </div>
-        </div>
-        <div id="storage_status_error" class="meta" style="margin-top:var(--space-2); color:var(--status-stopped-fg)"></div>
-    </div>
-
-    <!-- ─── Container ─── -->
-    <div id="storage-sub-container" style="display:none">
-        <h3>{{ _('service.storage.deployer_le_container_stockage') }}</h3>
-        <div class="form">
-            <div class="row" style="align-items:center; flex-wrap:wrap; gap:var(--space-2)">
-                <div class="field"><label>{{ _('service.storage.vmid_vide_auto') }}</label>
-                    <input type="number" id="s_storage_vmid" placeholder="auto" style="width:110px"></div>
-                <button class="btn btn-blue" onclick="deployerStorage()">{{ _('service.storage.deployer') }}</button>
-                <span id="storage_deploy_status" class="meta"></span>
-            </div>
-            <pre id="storage_deploy_log" style="display:none; margin-top:var(--space-3); max-height:300px; overflow:auto;
-                 background:var(--bg-input); border:1px solid var(--border-soft); border-radius:4px;
-                 padding:var(--space-2); font-size:0.82em; white-space:pre-wrap; line-height:1.4"></pre>
-        </div>
-
-        <h3 style="margin-top:var(--space-4)">Configuration</h3>
-        <div class="form">
-            <div class="row" style="flex-wrap:wrap; gap:var(--space-2)">
-                <div class="field"><label>{{ _('service.storage.repertoire_hote') }}</label>
-                    <input type="text" id="s_storage_media_dir" value="/mnt/media" class="wide"></div>
-                <div class="field"><label>{{ _('service.storage.port_http') }}</label>
-                    <input type="number" id="s_storage_http_port" value="8090"></div>
-                <div class="field"><label>{{ _('service.storage.utilisateur') }}</label>
-                    <input type="text" id="s_storage_username" value="admin"></div>
-                <div class="field"><label>{{ _('service.storage.version_filebrowser') }}</label>
-                    <input type="text" id="s_storage_version" value="2.31.2" class="wide"></div>
-                <button class="btn btn-green" onclick="appliquerStorage()">{{ _('service.storage.appliquer') }}</button>
-            </div>
-            <div id="storage_msg" class="meta" style="margin-top:var(--space-2)"></div>
-        </div>
-
-        <h3 style="margin-top:var(--space-4); color:var(--status-error-fg)">{{ _('service.storage.zone_dangereuse') }}</h3>
-        <div class="form">
-            <div class="row" style="align-items:center; gap:var(--space-3)">
-                <button class="btn btn-red" onclick="supprimerStorage()">{{ _('service.storage.supprimer_le_container_stockage') }}</button>
-                <span class="meta">{{ _('service.storage.detruit_le_container_et_reinitialise_les') }}</span>
-            </div>
-        </div>
-    </div>
+    <div id="stg-conns"><div class="meta">{{ _('service.storage.chargement') }}</div></div>
+  </div>
 </div>
+
+<script>
+(function () {
+  if (window._storageInit) return; window._storageInit = true;
+  const T = k => (window.t ? window.t(k) : k);
+  const E = s => (window.escapeHtml ? escapeHtml(s == null ? '' : String(s)) : String(s == null ? '' : s));
+  let DATA = null, EDIT = null, GRANT = null;   // GRANT = {conn_id, path, items, busy}
+
+  function fmtBytes(n) {
+    if (n == null) return '—';
+    const u = ['o', 'Ko', 'Mo', 'Go', 'To']; let i = 0, v = n;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return (v >= 100 ? v.toFixed(0) : v.toFixed(1)) + ' ' + u[i];
+  }
+  // Raison d'un échec, en clair : c'est elle qui dit QUOI faire (le code brut va dans le title).
+  function why(code) {
+    const k = 'service.storage.err.' + (code || 'other');
+    const v = T(k); return v === k ? T('service.storage.err.other') : v;
+  }
+
+  // ─── Volumes ───
+  function renderVolumes() {
+    const tb = document.getElementById('stg-volumes');
+    const vs = (DATA && DATA.volumes) || [];
+    if (!vs.length) { tb.innerHTML = `<tr><td colspan="4" class="meta">${T('service.storage.aucun_noeud')}</td></tr>`; return; }
+    tb.innerHTML = vs.map(v => {
+      const cap = v.media ? `<span class="badge running">${T('service.storage.media_oui')}</span>`
+                          : `<span class="badge unknown">${T('service.storage.media_non')}</span>`;
+      let occ = '<span class="meta">—</span>';
+      if (v.media && v.total) {
+        const pct = v.pct || 0;
+        occ = `<span class="stg-bar${pct >= 85 ? ' is-high' : ''}"><i style="width:${Math.min(100, pct)}%"></i></span>`
+            + `<span class="stg-path">${fmtBytes(v.used)} / ${fmtBytes(v.total)}</span> <span class="meta">(${pct} %)</span>`;
+      } else if (v.media) {
+        occ = `<span class="meta">${T('service.storage.occupation_inconnue')}</span>`;
+      }
+      return `<tr><td><strong>${E(v.node)}</strong></td><td>${cap}</td>
+        <td class="stg-path">${v.media ? E(v.path) : '<span class="meta">—</span>'}</td><td>${occ}</td></tr>`;
+    }).join('');
+  }
+
+  // ─── Connexions ───
+  function mountChip(m) {
+    const label = m.target === 'orch' ? T('service.storage.orchestrateur') : (m.label || ('#' + m.node_id));
+    if (m.state === 'mounted')
+      return `<span class="stg-mount is-ok" title="${E(m.checked_at || '')}"><b>${E(label)}</b> ${T('service.storage.monte')}</span>`;
+    return `<span class="stg-mount is-err" title="${E((m.detail || '') + (m.checked_at ? ' · ' + m.checked_at : ''))}"><b>${E(label)}</b> ${E(why(m.code))}</span>`;
+  }
+  function mediaNodesWithout(c) {
+    // Nœuds média sans ligne d'état : pas encore vus par la réconciliation → « en attente ».
+    const seen = new Set((c.mounts || []).map(m => m.node_id).filter(x => x != null));
+    return ((DATA && DATA.volumes) || []).filter(v => v.media && !seen.has(v.node_id));
+  }
+  function renderConns() {
+    const box = document.getElementById('stg-conns');
+    const cs = (DATA && DATA.connections) || [];
+    if (!cs.length) { box.innerHTML = `<div class="meta">${T('service.storage.aucune_connexion')}</div>`; return; }
+    box.innerHTML = cs.map(c => {
+      const mounts = (c.mounts || []).slice().sort((a, b) => (a.target === 'orch' ? -1 : b.target === 'orch' ? 1 : 0));
+      const waiting = mediaNodesWithout(c).map(v => `<span class="stg-mount is-wait"><b>${E(v.node)}</b> ${T('service.storage.en_attente')}</span>`);
+      if (!mounts.some(m => m.target === 'orch'))
+        waiting.unshift(`<span class="stg-mount is-wait"><b>${T('service.storage.orchestrateur')}</b> ${T('service.storage.en_attente')}</span>`);
+      const grants = (c.grants || []).map(g => `<tr>
+          <td class="stg-path">${g.path ? E(g.path) : `<span class="meta">${T('service.storage.racine')}</span>`}</td>
+          <td>${g.project_id == null ? `<em>${T('service.storage.tous_projets')}</em>` : E(g.project || ('#' + g.project_id))}</td>
+          <td class="stg-path">${g.container_path ? E(g.container_path) : '—'}
+            ${(g.problems || []).map(p => `<div class="stg-problem">${E(p.node)} : ${E(why(p.code))}</div>`).join('')}</td>
+          <td style="text-align:right"><button class="btn btn-ghost" onclick="storageGrantDelete(${g.id})">${T('service.storage.retirer')}</button></td>
+        </tr>`).join('');
+      const grantEditor = (GRANT && GRANT.conn_id === c.id) ? grantEditorHtml(c) : '';
+      return `<div class="stg-card">
+        <div class="stg-card-top">
+          <span class="stg-name">${E(c.name)}</span>
+          <span class="stg-kind">${c.type === 'nfs' ? 'NFS' : 'SMB'}</span>
+          <span class="stg-remote">${E(c.remote)}</span>
+          <span class="stg-spacer"></span>
+          <button class="btn" onclick="storageEdit(${c.id})">${T('service.storage.modifier')}</button>
+          <button class="btn btn-red" onclick="storageDelete(${c.id})">${T('service.storage.supprimer')}</button>
+        </div>
+        <div class="stg-mounts">${mounts.map(mountChip).join('')}${waiting.join('')}</div>
+        <div class="stg-sub">
+          <div class="stg-sub-title">${T('service.storage.acces_titre')}</div>
+          ${grants ? `<div class="table-wrap"><table class="tbl"><thead><tr>
+              <th>${T('service.storage.col_dossier_partage')}</th><th>${T('service.storage.col_projet')}</th>
+              <th>${T('service.storage.col_vu_conteneur')}</th><th></th></tr></thead><tbody>${grants}</tbody></table></div>`
+            : `<div class="meta" style="margin:0 0 6px">${T('service.storage.aucun_acces')}</div>`}
+          ${grantEditor || `<button class="btn" style="margin-top:6px" onclick="storageGrantOpen(${c.id})">${T('service.storage.donner_acces')}</button>`}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ─── Accorder un dossier : sélecteur de dossier sur la connexion montée côté orchestrateur ───
+  function grantEditorHtml(c) {
+    const parts = GRANT.path ? GRANT.path.split('/') : [];
+    const crumbs = [`<a data-p="" onclick="storageGrantNav(this.dataset.p)">${E(c.name)}</a>`]
+      .concat(parts.map((p, i) => `<span class="meta">/</span><a data-p="${E(parts.slice(0, i + 1).join('/'))}" onclick="storageGrantNav(this.dataset.p)">${E(p)}</a>`));
+    let list;
+    if (GRANT.error) list = `<div class="stg-picker-row stg-problem">${E(GRANT.error)}</div>`;
+    else if (GRANT.items == null) list = `<div class="stg-picker-row meta">${T('service.storage.chargement')}</div>`;
+    else if (!GRANT.items.length) list = `<div class="stg-picker-row meta">${T('service.storage.aucun_sous_dossier')}</div>`;
+    else list = GRANT.items.map(it => {
+      const p = (GRANT.path ? GRANT.path + '/' : '') + it.name;
+      return `<div class="stg-picker-row" onclick="storageGrantNav(this.dataset.p)" data-p="${E(p)}">📁 ${E(it.name)}</div>`;
+    }).join('');
+    const opts = [`<option value="">${T('service.storage.tous_projets')}</option>`]
+      .concat(((DATA && DATA.projects) || []).map(p => `<option value="${p.id}">${E(p.name)}</option>`)).join('');
+    return `<div class="stg-card" style="background:var(--bg); margin:6px 0 0">
+      <div class="stg-sub-title">${T('service.storage.choisir_dossier')}</div>
+      <div class="stg-crumbs">${crumbs.join('')}</div>
+      <div class="stg-picker">${list}</div>
+      <div class="stg-fields" style="margin-top:var(--space-2)">
+        <span class="meta" style="margin:0">${T('service.storage.donner_a')}</span>
+        <select id="stg-g-project">${opts}</select>
+        <input id="stg-g-label" class="wide" placeholder="${T('service.storage.libelle_ph')}">
+        <button class="btn btn-green" onclick="storageGrantSave()">${T('service.storage.accorder')}
+          <span class="stg-path">${GRANT.path ? '/' + E(GRANT.path) : ''}</span></button>
+        <button class="btn btn-ghost" onclick="storageGrantClose()">${T('service.storage.annuler')}</button>
+        <span class="stg-msg" id="stg-g-msg"></span>
+      </div>
+    </div>`;
+  }
+  window.storageGrantOpen = function (cid) { GRANT = {conn_id: cid, path: '', items: null}; renderConns(); storageGrantNav(''); };
+  window.storageGrantClose = function () { GRANT = null; renderConns(); };
+  window.storageGrantNav = async function (path) {
+    if (!GRANT) return;
+    GRANT.path = path; GRANT.items = null; GRANT.error = null; renderConns();
+    try {
+      const r = await fetch(`/api/storage/connections/${GRANT.conn_id}/browse?path=${encodeURIComponent(path)}`);
+      const j = await r.json().catch(() => ({}));
+      if (!GRANT || GRANT.path !== path) return;
+      if (!r.ok) GRANT.error = j.error === 'not_mounted' ? T('service.storage.pas_monte_orch') : (j.error || ('HTTP ' + r.status));
+      else GRANT.items = j.items || [];
+    } catch (e) { GRANT.error = String(e); }
+    renderConns();
+  };
+  window.storageGrantSave = async function () {
+    const sel = document.getElementById('stg-g-project');
+    const body = {conn_id: GRANT.conn_id, path: GRANT.path,
+                  project_id: sel.value ? parseInt(sel.value) : null,
+                  label: document.getElementById('stg-g-label').value.trim()};
+    const r = await fetch('/api/storage/grants', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const m = document.getElementById('stg-g-msg'); m.className = 'stg-msg is-err';
+      m.textContent = j.error === 'duplicate' ? T('service.storage.deja_accorde') : (j.error || T('service.storage.echec'));
+      return;
+    }
+    GRANT = null; await load();
+  };
+  window.storageGrantDelete = async function (gid) {
+    if (!await mxlConfirm({message: T('service.storage.retirer_confirm'), confirmLabel: T('service.storage.retirer'), danger: true})) return;
+    await fetch('/api/storage/grants/' + gid, {method: 'DELETE'});
+    await load();
+  };
+
+  // ─── Éditeur de connexion ───
+  window.storageTypeChanged = function () {
+    const nfs = document.getElementById('stg-f-type').value === 'nfs';
+    document.querySelectorAll('#stg-editor .stg-cifs-only').forEach(el => el.hidden = nfs);
+    document.getElementById('stg-f-share-lbl').textContent = nfs ? T('service.storage.f_export') : T('service.storage.f_partage');
+    document.getElementById('stg-f-share').placeholder = nfs ? '/export/medias' : 'medias';
+    document.getElementById('stg-f-account-help').textContent = nfs ? T('service.storage.aide_nfs') : T('service.storage.aide_compte');
+  };
+  window.storageEdit = function (id) {
+    const ed = document.getElementById('stg-editor');
+    if (id === undefined) { ed.hidden = true; EDIT = null; return; }
+    const c = id ? (DATA.connections || []).find(x => x.id === id) : null;
+    EDIT = c ? c.id : 0;
+    document.getElementById('stg-ed-title').textContent = c ? T('service.storage.modifier_connexion') + ' — ' + c.name : T('service.storage.nouvelle_connexion');
+    document.getElementById('stg-f-name').value = c ? c.name : '';
+    document.getElementById('stg-f-type').value = c ? c.type : 'cifs';
+    document.getElementById('stg-f-server').value = c ? c.server : '';
+    document.getElementById('stg-f-share').value = c ? (c.type === 'nfs' ? c.share : c.share) : '';
+    document.getElementById('stg-f-user').value = c ? (c.username || '') : '';
+    document.getElementById('stg-f-domain').value = c ? (c.domain || '') : '';
+    const pw = document.getElementById('stg-f-pass'); pw.value = '';
+    pw.placeholder = (c && c.has_secret) ? T('service.storage.f_mdp_inchange') : T('service.storage.f_mdp');
+    document.getElementById('stg-f-opts').value = c ? (c.options || '') : '';
+    document.getElementById('stg-ed-msg').textContent = '';
+    document.getElementById('stg-ed-folders').innerHTML = '';
+    storageTypeChanged();
+    ed.hidden = false;
+    document.getElementById('stg-f-name').focus();
+  };
+  function formBody() {
+    const b = {name: document.getElementById('stg-f-name').value.trim(),
+               type: document.getElementById('stg-f-type').value,
+               server: document.getElementById('stg-f-server').value.trim(),
+               share: document.getElementById('stg-f-share').value.trim(),
+               username: document.getElementById('stg-f-user').value.trim(),
+               domain: document.getElementById('stg-f-domain').value.trim(),
+               options: document.getElementById('stg-f-opts').value.trim()};
+    const pw = document.getElementById('stg-f-pass').value;
+    if (pw) b.password = pw;
+    if (EDIT) b.id = EDIT;
+    return b;
+  }
+  function edMsg(txt, ok) { const m = document.getElementById('stg-ed-msg'); m.className = 'stg-msg ' + (ok ? 'is-ok' : (ok === false ? 'is-err' : '')); m.textContent = txt; }
+  function invalid(err) { return T('service.storage.invalide.' + err) !== 'service.storage.invalide.' + err ? T('service.storage.invalide.' + err) : err; }
+  window.storageTest = async function () {
+    edMsg(T('service.storage.test_en_cours'));
+    document.getElementById('stg-ed-folders').innerHTML = '';
+    try {
+      const r = await fetch('/api/storage/test', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(formBody())});
+      const j = await r.json().catch(() => ({}));
+      if (j.ok) {
+        edMsg(T('service.storage.test_ok'), true);
+        const f = j.folders || [];
+        document.getElementById('stg-ed-folders').innerHTML = f.length
+          ? T('service.storage.test_dossiers') + ' ' + f.slice(0, 30).map(x => `<span class="stg-path">${E(x)}</span>`).join(', ') + (f.length > 30 ? ' …' : '')
+          : T('service.storage.test_vide');
+      } else if (j.code === 'invalid') edMsg(invalid(j.detail), false);
+      else { edMsg(why(j.code), false); document.getElementById('stg-ed-folders').textContent = j.detail || ''; }
+    } catch (e) { edMsg(String(e), false); }
+  };
+  window.storageSave = async function () {
+    const b = formBody();
+    const url = EDIT ? '/api/storage/connections/' + EDIT : '/api/storage/connections';
+    const r = await fetch(url, {method: EDIT ? 'PATCH' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { edMsg(invalid(j.error || 'HTTP ' + r.status), false); return; }
+    storageEdit(undefined);
+    await load();
+    setTimeout(load, 4000);         // la réconciliation tourne en fond : relire son verdict
+  };
+  window.storageDelete = async function (id) {
+    const c = (DATA.connections || []).find(x => x.id === id);
+    if (!await mxlConfirm({message: T('service.storage.supprimer_confirm').replace('{name}', c ? c.name : ''),
+                           confirmLabel: T('service.storage.supprimer'), danger: true})) return;
+    await fetch('/api/storage/connections/' + id, {method: 'DELETE'});
+    await load();
+  };
+  window.storageRefresh = async function (btn) {
+    if (btn) btn.disabled = true;
+    await fetch('/api/storage/refresh', {method: 'POST'});
+    setTimeout(async () => { await load(); if (btn) btn.disabled = false; }, 4000);
+  };
+
+  async function load() {
+    try {
+      const r = await fetch('/api/storage/overview');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      DATA = await r.json();
+    } catch (e) {
+      document.getElementById('stg-conns').innerHTML = `<div class="stg-problem">${E(String(e))}</div>`;
+      return;
+    }
+    renderVolumes(); renderConns();
+  }
+  window.storageInit = load;
+})();
+</script>
