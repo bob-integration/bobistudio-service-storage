@@ -80,7 +80,7 @@
 
   async function loadNodes() {
     const sel = document.getElementById('dsk_node');
-    if (sel.options.length) return;
+    if (!sel || sel.options.length) return;
     let nodes = [];
     try {
       // /api/nodes renvoie {nodes: [...], agent_bundled} — pas une liste nue.
@@ -93,6 +93,7 @@
 
   window.chargerDisquesNoeuds = async function () {
     const list = document.getElementById('dsk_list'), err = document.getElementById('dsk_error');
+    if (!list || !err) return;   // panneau absent de la page : rien à charger
     await loadNodes();
     const sel = document.getElementById('dsk_node');
     S.nodeId = sel.value ? parseInt(sel.value, 10) : null;
