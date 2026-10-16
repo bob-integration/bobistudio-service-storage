@@ -82,8 +82,12 @@
     const sel = document.getElementById('dsk_node');
     if (sel.options.length) return;
     let nodes = [];
-    try { nodes = await (await fetch('/api/nodes')).json(); } catch (e) { /* liste vide */ }
-    nodes = (nodes || []).filter(n => n.agent_url);
+    try {
+      // /api/nodes renvoie {nodes: [...], agent_bundled} — pas une liste nue.
+      const j = await (await fetch('/api/nodes')).json();
+      nodes = Array.isArray(j) ? j : ((j && j.nodes) || []);
+    } catch (e) { /* liste vide */ }
+    nodes = nodes.filter(n => n && n.agent_url);
     sel.innerHTML = nodes.map(n => `<option value="${n.id}">${esc(n.name || ('#' + n.id))}</option>`).join('');
   }
 
