@@ -273,10 +273,5 @@
     document.getElementById('dsk_error').textContent = j.ok ? t('reboot_sent') : errText(j);
     if (j.ok) { S.reboot[S.nodeId] = false; document.getElementById('dsk_reboot').style.display = 'none'; }
   };
-  const prevInit = window.storageInit;
-  window.storageInit = function () {
-    if (prevInit) prevInit.apply(this, arguments);
-    window.chargerDisquesNoeuds();
-  };
 })();
 </script>
