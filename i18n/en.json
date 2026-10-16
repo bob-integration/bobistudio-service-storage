@@ -82,7 +82,7 @@
   "service.storage.installation": "Installing…",
   "service.storage.outils_orch": "The test runs on the controller, which lacks cifs-utils / nfs-common.",
   "service.storage.disks.tab": "Disks",
-  "service.storage.disks.intro": "Local disks of each node: format, mount persistently (fstab; boot is never blocked if the disk is missing), unmount, set spindown on rotational disks. The system disk is always refused. Every destructive action asks you to type the disk serial number, re-checked by the node.",
+  "service.storage.disks.intro": "Local disks of each node: format, mount persistently (fstab; boot is never blocked if the disk is missing), unmount, set spindown on rotational disks. The system disk is always refused. Formatting requires typing the disk serial number, re-checked by the node; mount and unmount need a plain confirmation.",
   "service.storage.disks.node": "Node",
   "service.storage.disks.loading": "Loading…",
   "service.storage.disks.no_node": "No node with an agent.",
@@ -169,5 +169,6 @@
   "service.storage.disks.err.umount_busy": "Cannot unmount: the volume is busy. The fstab line is kept.",
   "service.storage.disks.err.hdparm_failed": "Spindown setting failed (incompatible disk or USB bridge?).",
   "service.storage.disks.title": "Node disks (format, mount, spindown)",
-  "service.storage.disks.refresh": "Refresh"
+  "service.storage.disks.refresh": "Refresh",
+  "service.storage.disks.refusal.confirm_required": "Explicit confirmation required."
 }

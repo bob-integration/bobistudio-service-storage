@@ -172,7 +172,7 @@
       ${fields}
       <div id="dsk_plan" style="margin-bottom:var(--space-3)"></div>
       <div id="dsk_acks"></div>
-      ${destructive ? `<div class="dsk-field"><label>${esc(t('type_serial', {serial: d.serial || ''}))}</label>
+      ${action === 'format' ? `<div class="dsk-field"><label>${esc(t('type_serial', {serial: d.serial || ''}))}</label>
         <input type="text" id="dsk_f_serial" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` : ''}
       <div id="dsk_result" style="margin-bottom:var(--space-3)"></div>
       <div class="flex-row" style="justify-content:flex-end; gap:var(--space-2)">
@@ -202,7 +202,7 @@
     };
     const sync = () => {
       const ok = lastPlan && lastPlan.ok && !lastPlan.refusals.length && !busy;
-      const typed = !destructive || ($('dsk_f_serial').value === d.serial && !!d.serial);
+      const typed = action !== 'format' || ($('dsk_f_serial').value === d.serial && !!d.serial);
       $('dsk_go').disabled = !(ok && typed);
     };
     const refreshPlan = async () => {
@@ -237,7 +237,8 @@
     $('dsk_go').onclick = async () => {
       busy = true; sync();
       const body = form();
-      if (destructive) { body.confirm_serial = $('dsk_f_serial').value; body.confirm_size = d.size; }
+      if (action === 'format') { body.confirm_serial = $('dsk_f_serial').value; body.confirm_size = d.size; }
+      else if (action !== 'spindown') body.confirm = true;   // simple étape de confirmation (bouton explicite)
       $('dsk_result').innerHTML = `<div class="meta">${esc(t('running'))}</div>`;
       const j = await api(`/api/nodes/${S.nodeId}/disks/execute`, 'POST', body);
       busy = false;

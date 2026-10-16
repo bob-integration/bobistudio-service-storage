@@ -82,7 +82,7 @@
   "service.storage.installation": "Installation…",
   "service.storage.outils_orch": "Le test s'exécute sur l'orchestrateur, qui n'a pas cifs-utils / nfs-common.",
   "service.storage.disks.tab": "Disques",
-  "service.storage.disks.intro": "Disques locaux de chaque nœud : formater, monter de façon persistante (fstab, au boot sans bloquer si le disque manque), démonter, régler la mise en veille des disques rotatifs. Le disque système est toujours refusé. Tout geste destructif demande de saisir le numéro de série du disque, revérifié par le nœud.",
+  "service.storage.disks.intro": "Disques locaux de chaque nœud : formater, monter de façon persistante (fstab, au boot sans bloquer si le disque manque), démonter, régler la mise en veille des disques rotatifs. Le disque système est toujours refusé. Le formatage exige de saisir le numéro de série du disque, revérifié par le nœud ; monter et démonter demandent une simple confirmation.",
   "service.storage.disks.node": "Nœud",
   "service.storage.disks.loading": "Chargement…",
   "service.storage.disks.no_node": "Aucun nœud avec agent.",
@@ -169,5 +169,6 @@
   "service.storage.disks.err.umount_busy": "Démontage impossible : le volume est occupé. La ligne fstab est conservée.",
   "service.storage.disks.err.hdparm_failed": "Échec du réglage de veille (disque ou pont USB non compatible ?).",
   "service.storage.disks.title": "Disques des nœuds (formater, monter, veille)",
-  "service.storage.disks.refresh": "Rafraîchir"
+  "service.storage.disks.refresh": "Rafraîchir",
+  "service.storage.disks.refusal.confirm_required": "Confirmation explicite requise."
 }
