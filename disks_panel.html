@@ -1,0 +1,276 @@
+<!-- ─── Disques locaux des nœuds ───────────────────────────────────────────────────
+     Inventaire, formatage, montage persistant, mise en veille. Les gestes destructifs exigent la
+     SAISIE de la série du disque ; la vérification qui fait foi est faite par l'agent-nœud
+     (NODE_AGENT.md §4.6), pas ici. Tactile : boutons de 44 px, aucun glisser-déposer. -->
+<style>
+  .dsk-btn { min-height: 44px; min-width: 44px; padding: 0 14px; }
+  .dsk-card { border: 1px solid var(--border-soft); border-radius: var(--radius); padding: var(--space-3);
+              margin-bottom: var(--space-3); background: var(--bg-elev); }
+  .dsk-card.dsk-system { border-left: 4px solid var(--status-stopped-fg); }
+  .dsk-head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .dsk-head .dsk-title { font-family: var(--font-mono); font-weight: 600; }
+  .dsk-meta { color: var(--text-muted); font-size: 0.85em; }
+  .dsk-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+  .dsk-scroll { overflow-x: auto; }
+  .dsk-parts { width: 100%; border-collapse: collapse; margin-top: var(--space-2); font-size: 0.88em; }
+  .dsk-parts th, .dsk-parts td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border-soft);
+                                 white-space: nowrap; }
+  .dsk-bar { display: inline-block; width: 90px; height: 8px; background: var(--border-soft);
+             border-radius: 4px; vertical-align: middle; overflow: hidden; }
+  .dsk-bar > i { display: block; height: 100%; background: var(--accent); }
+  .dsk-reboot { border: 1px solid var(--status-warning-fg); background: var(--status-warning-bg);
+                color: var(--status-warning-fg); border-radius: var(--radius); padding: var(--space-3);
+                margin-bottom: var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .dsk-dlg .dsk-field { margin-bottom: var(--space-3); }
+  .dsk-dlg label { display: block; font-size: 0.85em; color: var(--text-muted); margin-bottom: 4px; }
+  .dsk-dlg input[type=text], .dsk-dlg select { width: 100%; min-height: 44px; box-sizing: border-box; }
+  .dsk-dlg .dsk-check { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 6px 0; }
+  .dsk-dlg .dsk-check input { width: 24px; height: 24px; flex: 0 0 auto; }
+  .dsk-refusal { color: var(--status-stopped-fg); }
+  .dsk-warning { color: var(--status-warning-fg); }
+  .dsk-serial { font-family: var(--font-mono); font-weight: 700; user-select: all; }
+</style>
+
+<div id="storage-sub-disks">
+    <div class="meta" style="margin-bottom:var(--space-3)">{{ _('service.storage.disks.intro') }}</div>
+
+    <div class="row" style="align-items:flex-end; flex-wrap:wrap; gap:var(--space-3); margin-bottom:var(--space-3)">
+        <div class="field"><label for="dsk_node">{{ _('service.storage.disks.node') }}</label>
+            <select id="dsk_node" class="dsk-btn" onchange="chargerDisquesNoeuds()"></select></div>
+        <button class="btn dsk-btn" onclick="chargerDisquesNoeuds()">{{ _('service.storage.disks.refresh') }}</button>
+    </div>
+
+    <div id="dsk_reboot" class="dsk-reboot" style="display:none">
+        <span style="flex:1 1 260px">{{ _('service.storage.disks.reboot_required') }}</span>
+        <button class="btn btn-orange dsk-btn" onclick="dskReboot()">{{ _('service.storage.disks.reboot_button') }}</button>
+    </div>
+
+    <div id="dsk_error" class="meta" style="color:var(--status-stopped-fg); margin-bottom:var(--space-2)"></div>
+    <div id="dsk_list"><div class="meta">{{ _('service.storage.disks.loading') }}</div></div>
+</div>
+
+<script>
+(function () {
+  const t = (k, p) => {
+    const full = 'service.storage.disks.' + k;
+    let s = window.t ? window.t(full) : full;
+    if (!s || s === full) s = k;            // clé absente : on rend la clé courte (testable)
+    if (p) for (const a in p) s = s.split('{' + a + '}').join(p[a]);
+    return s;
+  };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fmtSize = (b) => {
+    if (b == null) return '—';
+    const u = ['B','KB','MB','GB','TB']; let i = 0, v = Number(b);
+    while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
+    return v.toFixed(i >= 3 ? 1 : 0) + ' ' + u[i];
+  };
+  const S = {nodeId: null, disks: [], info: {}, reboot: {}};
+  const api = async (path, method, body) => {
+    const r = await fetch(path, {method: method || 'GET', headers: {'Content-Type': 'application/json'},
+                                 body: body ? JSON.stringify(body) : undefined});
+    let j = {}; try { j = await r.json(); } catch (e) { j = {ok: false, error: 'HTTP ' + r.status}; }
+    return j;
+  };
+  const errText = (j) => {
+    if (j.error === 'agent_too_old') return t('err.agent_too_old');
+    if (j.error === 'agent_unreachable') return t('err.agent_unreachable') + ' ' + (j.detail || '');
+    return (j.error || 'error') + (j.detail ? ' — ' + j.detail : '');
+  };
+
+  async function loadNodes() {
+    const sel = document.getElementById('dsk_node');
+    if (sel.options.length) return;
+    let nodes = [];
+    try { nodes = await (await fetch('/api/nodes')).json(); } catch (e) { /* liste vide */ }
+    nodes = (nodes || []).filter(n => n.agent_url);
+    sel.innerHTML = nodes.map(n => `<option value="${n.id}">${esc(n.name || ('#' + n.id))}</option>`).join('');
+  }
+
+  window.chargerDisquesNoeuds = async function () {
+    const list = document.getElementById('dsk_list'), err = document.getElementById('dsk_error');
+    await loadNodes();
+    const sel = document.getElementById('dsk_node');
+    S.nodeId = sel.value ? parseInt(sel.value, 10) : null;
+    err.textContent = '';
+    document.getElementById('dsk_reboot').style.display = (S.nodeId && S.reboot[S.nodeId]) ? 'flex' : 'none';
+    if (!S.nodeId) { list.innerHTML = `<div class="meta">${esc(t('no_node'))}</div>`; return; }
+    list.innerHTML = `<div class="meta">${esc(t('loading'))}</div>`;
+    const j = await api(`/api/nodes/${S.nodeId}/disks`);
+    if (!j.ok) { list.innerHTML = ''; err.textContent = errText(j); return; }
+    S.disks = j.disks; S.info = j;
+    list.innerHTML = S.disks.length ? S.disks.map(card).join('') : `<div class="meta">${esc(t('none'))}</div>`;
+  };
+
+  function badge(txt, cls) { return `<span class="badge ${cls || ''}">${esc(txt)}</span>`; }
+
+  function card(d, di) {
+    const kind = d.rotational ? 'HDD' : (d.transport === 'nvme' ? 'NVMe' : 'SSD');
+    let b = badge(kind, 'ready') + ' ';
+    if (d.system) b += badge(t('system'), 'stopped') + ' ';
+    else if (d.in_use) b += badge(t('in_use'), 'running') + ' ';
+    if (d.held) b += badge(t('held'), 'warn') + ' ';
+    if (d.power_state) b += badge(t('power.' + d.power_state.replace(/[^a-z]/g, '')) , 'unknown') + ' ';
+    const parts = d.partitions.map((p, pi) => {
+      const u = p.usage, pct = u && u.size ? Math.round(100 * u.used / u.size) : null;
+      const acts = [];
+      if (p.mountpoints.length || p.fstab_target) acts.push(btn('unmount', di, pi, 'btn', !!d.system));
+      else if (p.fstype && !d.system) acts.push(btn('mount', di, pi, 'btn', false));
+      return `<tr><td class="dsk-title" style="font-family:var(--font-mono)">${esc(p.path)}</td>
+        <td>${fmtSize(p.size)}</td><td>${esc(p.fstype || '—')}</td><td>${esc(p.label || '')}</td>
+        <td>${p.mountpoints.map(esc).join(', ') || (p.fstab_target ? esc(p.fstab_target) + ' (fstab)' : '—')}</td>
+        <td>${p.role ? esc(t('role.' + p.role)) : ''}</td>
+        <td>${pct == null ? '' : `<span class="dsk-bar"><i style="width:${pct}%"></i></span> ${pct}%`}</td>
+        <td>${acts.join(' ')}</td></tr>`;
+    }).join('');
+    const why = d.system ? t('why.system') : (d.in_use ? t('why.in_use') : (d.held ? t('why.held') : ''));
+    const fmtDisabled = !!(d.system || d.in_use || d.held);
+    let actions = `<span title="${esc(why)}">${btn('format', di, -1, 'btn btn-red', fmtDisabled)}</span>`;
+    if (d.rotational && !d.system) actions += ' ' + btn('spindown', di, -1, 'btn', false);
+    const sp = d.rotational && d.spindown_value != null ? ` · ${esc(t('spindown_now', {v: d.spindown_value}))}` : '';
+    return `<div class="dsk-card ${d.system ? 'dsk-system' : ''}">
+      <div class="dsk-head"><span class="dsk-title">${esc(d.path)}</span> ${b}
+        <span class="dsk-meta">${fmtSize(d.size)} · ${esc(d.model || '—')} · ${esc(t('serial'))} <span class="dsk-serial">${esc(d.serial || '—')}</span>${sp}</span></div>
+      ${d.partitions.length ? `<div class="dsk-scroll"><table class="dsk-parts"><tbody>${parts}</tbody></table></div>` : `<div class="dsk-meta" style="margin-top:6px">${esc(t('empty_disk'))}</div>`}
+      <div class="dsk-actions">${actions}</div></div>`;
+  }
+
+  function btn(act, di, pi, cls, disabled) {
+    return `<button class="${cls} dsk-btn" data-dsk="${act}" data-d="${di}" data-p="${pi}" ${disabled ? 'disabled' : ''}>${esc(t('act.' + act))}</button>`;
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('button[data-dsk]');
+    if (!b || b.disabled) return;
+    const d = S.disks[parseInt(b.dataset.d, 10)], pi = parseInt(b.dataset.p, 10);
+    if (d) openDialog(b.dataset.dsk, d, pi >= 0 ? d.partitions[pi] : null);
+  });
+
+  // ─── Dialogue (aperçu vivant = plan, puis saisie de la série, puis exécution) ────────────────
+  function openDialog(action, d, part) {
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay'; ov.style.display = 'flex';
+    const destructive = action !== 'spindown';
+    const media = S.info.media_mount, arch = S.info.archive_mount;
+    let fields = '';
+    if (action === 'format' || action === 'mount') {
+      fields += `<div class="dsk-field"><label>${esc(t('f.role'))}</label>
+        <select id="dsk_f_role"><option value="media">${esc(t('role.media'))} (${esc(media)})</option>
+          <option value="archive">${esc(t('role.archive'))}</option><option value="data">${esc(t('role.data'))}</option></select></div>
+        <div class="dsk-field" id="dsk_f_mp_w"><label>${esc(t('f.mountpoint'))}</label>
+          <input type="text" id="dsk_f_mp" value="${esc(arch)}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`;
+    }
+    if (action === 'format') fields += `<div class="dsk-field"><label>${esc(t('f.label'))}</label>
+        <input type="text" id="dsk_f_label" maxlength="16" placeholder="bobi-media" autocapitalize="off"></div>`;
+    if (action === 'spindown') fields += `<div class="dsk-field"><label>${esc(t('f.minutes'))}</label>
+        <select id="dsk_f_min">${[[0,'never'],[5,5],[10,10],[20,20],[30,30],[60,60],[120,120]].map(([v, l]) =>
+          `<option value="${v}">${l === 'never' ? esc(t('never')) : l + ' min'}</option>`).join('')}</select></div>`;
+    ov.innerHTML = `<div class="modal-card dsk-dlg" role="dialog" aria-modal="true">
+      <h3 style="margin:0 0 var(--space-2)">${esc(t('act.' + action))} — <span class="dsk-title">${esc(d.path)}</span></h3>
+      <div class="dsk-meta" style="margin-bottom:var(--space-3)">${fmtSize(d.size)} · ${esc(d.model || '')} · ${esc(t('serial'))} <span class="dsk-serial">${esc(d.serial || '—')}</span>${part ? ' · ' + esc(part.path) : ''}</div>
+      ${action === 'format' ? `<div class="dsk-refusal" style="margin-bottom:var(--space-3);font-weight:600">${esc(t('format_warning'))}</div>` : ''}
+      ${fields}
+      <div id="dsk_plan" style="margin-bottom:var(--space-3)"></div>
+      <div id="dsk_acks"></div>
+      ${destructive ? `<div class="dsk-field"><label>${esc(t('type_serial', {serial: d.serial || ''}))}</label>
+        <input type="text" id="dsk_f_serial" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` : ''}
+      <div id="dsk_result" style="margin-bottom:var(--space-3)"></div>
+      <div class="flex-row" style="justify-content:flex-end; gap:var(--space-2)">
+        <button class="btn dsk-btn" id="dsk_cancel">${esc(t('close'))}</button>
+        <button class="btn ${action === 'format' ? 'btn-red' : 'btn-blue'} dsk-btn" id="dsk_go" disabled>${esc(t('act.' + action))}</button>
+      </div></div>`;
+    document.body.appendChild(ov);
+    const $ = (id) => ov.querySelector('#' + id);
+    const close = () => { clearTimeout(timer); ov.remove(); };
+    $('dsk_cancel').onclick = close;
+    ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
+
+    let lastPlan = null, timer = null, busy = false;
+    const form = () => {
+      const f = {action, device: d.path};
+      if (part) f.partition = part.path;
+      if ($('dsk_f_role')) {
+        f.role = $('dsk_f_role').value;
+        if (f.role !== 'media') f.mountpoint = $('dsk_f_mp').value.trim();
+      }
+      if ($('dsk_f_label') && $('dsk_f_label').value.trim()) f.label = $('dsk_f_label').value.trim();
+      if ($('dsk_f_min')) f.minutes = parseInt($('dsk_f_min').value, 10);
+      const a1 = ov.querySelector('#dsk_ack_media'), a2 = ov.querySelector('#dsk_ack_nonempty');
+      if (a1 && a1.checked) f.ack_media_containers = true;
+      if (a2 && a2.checked) f.allow_non_empty = true;
+      return f;
+    };
+    const sync = () => {
+      const ok = lastPlan && lastPlan.ok && !lastPlan.refusals.length && !busy;
+      const typed = !destructive || ($('dsk_f_serial').value === d.serial && !!d.serial);
+      $('dsk_go').disabled = !(ok && typed);
+    };
+    const refreshPlan = async () => {
+      if ($('dsk_f_role')) $('dsk_f_mp_w').style.display = $('dsk_f_role').value === 'media' ? 'none' : '';
+      const j = await api(`/api/nodes/${S.nodeId}/disks/plan`, 'POST', form());
+      lastPlan = j;
+      const box = $('dsk_plan');
+      if (!j.refusals) { box.innerHTML = `<div class="dsk-refusal">${esc(errText(j))}</div>`; lastPlan = null; sync(); return; }
+      let h = '';
+      if (j.steps && j.steps.length) h += `<ol class="dsk-meta" style="margin:0 0 8px 18px">${j.steps.map(s => `<li>${esc(t('step.' + s))}${s === 'mount' || s === 'fstab' ? '' : ''}</li>`).join('')}</ol>`;
+      if (j.target) h += `<div class="dsk-meta">${esc(t('target'))} <code>${esc(j.target)}</code></div>`;
+      h += j.refusals.map(r => r === 'media_containers_running' || r === 'target_not_empty' ? '' :
+        `<div class="dsk-refusal">✕ ${esc(t('refusal.' + r))}</div>`).join('');
+      box.innerHTML = h;
+      // Cases à cocher : accusés explicites (jamais pré-cochés).
+      let acks = '';
+      const had = (id) => { const e = ov.querySelector('#' + id); return e && e.checked; };
+      if ((j.refusals.includes('media_containers_running') || (j.warnings || []).includes('media_containers_running')))
+        acks += `<label class="dsk-check dsk-warning"><input type="checkbox" id="dsk_ack_media" ${had('dsk_ack_media') ? 'checked' : ''}>
+          <span>${esc(t('refusal.media_containers_running'))} <b>${esc((j.media_containers || []).join(', '))}</b></span></label>`;
+      if (j.refusals.includes('target_not_empty') || (j.warnings || []).includes('target_not_empty'))
+        acks += `<label class="dsk-check dsk-warning"><input type="checkbox" id="dsk_ack_nonempty" ${had('dsk_ack_nonempty') ? 'checked' : ''}>
+          <span>${esc(t('refusal.target_not_empty'))}</span></label>`;
+      const acksBox = $('dsk_acks');
+      if (acksBox.innerHTML !== acks) { acksBox.innerHTML = acks; acksBox.querySelectorAll('input').forEach(i => i.onchange = schedule); }
+      sync();
+    };
+    const schedule = () => { lastPlan = null; sync(); clearTimeout(timer); timer = setTimeout(refreshPlan, 250); };
+    ov.querySelectorAll('input[type=text], select').forEach(i => { if (i.id !== 'dsk_f_serial') { i.oninput = schedule; i.onchange = schedule; } });
+    if ($('dsk_f_serial')) $('dsk_f_serial').oninput = sync;
+
+    $('dsk_go').onclick = async () => {
+      busy = true; sync();
+      const body = form();
+      if (destructive) { body.confirm_serial = $('dsk_f_serial').value; body.confirm_size = d.size; }
+      $('dsk_result').innerHTML = `<div class="meta">${esc(t('running'))}</div>`;
+      const j = await api(`/api/nodes/${S.nodeId}/disks/execute`, 'POST', body);
+      busy = false;
+      const res = $('dsk_result');
+      if (j.ok) {
+        res.innerHTML = `<div style="color:var(--status-running-fg)">✓ ${esc(t('done'))}</div>` +
+          ((j.restart_containers || []).length ? `<div class="dsk-warning">${esc(t('restart_containers', {list: j.restart_containers.join(', ')}))}</div>` : '');
+        $('dsk_go').style.display = 'none';
+        $('dsk_cancel').textContent = t('close');
+        chargerDisquesNoeuds();
+      } else {
+        if (j.reboot_required) { S.reboot[S.nodeId] = true; document.getElementById('dsk_reboot').style.display = 'flex'; }
+        const why = (j.refusals || []).map(r => t('refusal.' + r)).join(' · ') || (t('err.' + j.error) !== 'err.' + j.error ? t('err.' + j.error) : errText(j));
+        res.innerHTML = `<div class="dsk-refusal">✕ ${esc(why)}${j.detail && !j.refusals ? ' — ' + esc(j.detail) : ''}</div>` +
+          (j.reboot_required ? `<div class="dsk-warning">${esc(t('reboot_required'))}</div>` : '');
+        sync();
+      }
+    };
+    refreshPlan();
+    (ov.querySelector('input,select') || $('dsk_cancel')).focus();
+  }
+
+  window.dskReboot = async function () {
+    if (!S.nodeId) return;
+    if (!await mxlConfirm({message: t('reboot_confirm'), confirmLabel: t('reboot_button'), danger: true})) return;
+    const j = await api(`/api/nodes/${S.nodeId}/reboot`, 'POST', {confirm: true});
+    document.getElementById('dsk_error').textContent = j.ok ? t('reboot_sent') : errText(j);
+    if (j.ok) { S.reboot[S.nodeId] = false; document.getElementById('dsk_reboot').style.display = 'none'; }
+  };
+  const prevInit = window.storageInit;
+  window.storageInit = function () {
+    if (prevInit) prevInit.apply(this, arguments);
+    window.chargerDisquesNoeuds();
+  };
+})();
+</script>

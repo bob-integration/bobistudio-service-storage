@@ -401,7 +401,11 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       DATA = await r.json();
     } catch (e) {
-      document.getElementById('stg-conns').innerHTML = `<div class="stg-problem">${E(String(e))}</div>`;
+      document.getElementById('stg-conns').innerHTML = `<div class="stg-problem">${E(String(e))}  <div class="stg-section">
+    <div class="stg-head"><h3>{{ _('service.storage.disks.title') }}</h3></div>
+    {% include "storage/disks_panel.html" %}
+  </div>
+</div>`;
       return;
     }
     renderVolumes(); renderConns();
