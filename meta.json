@@ -1,7 +1,10 @@
 {
-  "version": "1.0.0",
-  "published_at": "2026-10-10",
+  "version": "1.0.1",
+  "published_at": "2026-10-19",
   "changes": {
+    "Redémarrage d'un nœud bloqué (1.0.1)": [
+      "Le bouton « Redémarrer le nœud » ne lance plus un redémarrage qui ne finirait jamais : si des processus sont bloqués dans le noyau, le contrôleur refuse et les liste, et l'interface propose un redémarrage FORCÉ (immédiat, écritures vidées sur disque, conteneurs non arrêtés proprement). Un redémarrage normal avec un tel processus laissait la machine injoignable, ni éteinte ni relancée."
+    ],
     "Nouveautés": [
       "★ Le service devient l'infrastructure de stockage des médias : volume local de chaque nœud, connexions réseau SMB/NFS, accès par dossier.",
       "Une connexion est montée en LECTURE SEULE sur l'orchestrateur (gérer et parcourir sans passer par un nœud) et sur les nœuds qui ont la capacité « média ». Identifiants dans un fichier 0600 transmis par l'entrée standard — jamais dans la ligne de commande.",

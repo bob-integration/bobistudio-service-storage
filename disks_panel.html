@@ -269,8 +269,20 @@
   window.dskReboot = async function () {
     if (!S.nodeId) return;
     if (!await mxlConfirm({message: t('reboot_confirm'), confirmLabel: t('reboot_button'), danger: true})) return;
-    const j = await api(`/api/nodes/${S.nodeId}/reboot`, 'POST', {confirm: true});
-    document.getElementById('dsk_error').textContent = j.ok ? t('reboot_sent') : errText(j);
+    let j = await api(`/api/nodes/${S.nodeId}/reboot`, 'POST', {confirm: true});
+    // Processus bloqués dans le noyau : un redémarrage normal ne finirait jamais (machine perdue,
+    // ni éteinte ni joignable). Le serveur refuse et les liste ; on propose le redémarrage FORCÉ.
+    if (j.error === 'blocked_processes') {
+      const b = j.blocked || [];
+      const list = b.slice(0, 4).map(p => p.comm + (p.wchan ? ' / ' + p.wchan : '')).join(', ');
+      // `html` et non `message` : le dialogue n'affiche pas les sauts de ligne d'un texte brut.
+      if (!await mxlConfirm({html: window._escp(t('reboot_blocked_confirm', {n: b.length, list})).replace(/\n/g, '<br>'),
+                             confirmLabel: t('reboot_force_button'), danger: true})) return;
+      j = await api(`/api/nodes/${S.nodeId}/reboot`, 'POST', {confirm: true, force: true});
+    }
+    document.getElementById('dsk_error').textContent = j.ok
+      ? t(j.mode === 'sysrq' ? 'reboot_forced_sent' : 'reboot_sent')
+      : (j.error === 'probe_failed' ? t('reboot_probe_failed') : errText(j));
     if (j.ok) { S.reboot[S.nodeId] = false; document.getElementById('dsk_reboot').style.display = 'none'; }
   };
 })();
