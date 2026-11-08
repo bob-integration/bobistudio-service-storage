@@ -1,6 +1,7 @@
 {
   "id": "storage",
   "label": "Stockage",
+  "help": {"category": "media"},
   "nav_tab": "storage",
   "tab_template": "storage/settings_tab.html",
   "settings_keys": {},
