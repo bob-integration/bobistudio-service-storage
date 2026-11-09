@@ -5,7 +5,8 @@
   "nav_tab": "storage",
   "tab_template": "storage/settings_tab.html",
   "settings_keys": {},
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "requires": {"core_min": "0.9.8"},
   "order": 3,
   "description": "Infrastructure de stockage des médias : volume local de chaque nœud, connexions réseau SMB/NFS montées en lecture seule sur l'orchestrateur et sur les nœuds à capacité média, et accès par dossier accordés aux projets."
 }

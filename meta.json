@@ -1,7 +1,10 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "published_at": "2026-10-19",
   "changes": {
+    "Version minimale du cœur déclarée (1.0.2)": [
+      "Le manifeste déclare `requires.core_min` = 0.9.8 : l'orchestrateur refuse de l'installer sur un cœur plus ancien et le dit. Valeur = le cœur avec lequel le code actuel a été fait ; le service tourne DANS l'orchestrateur et importe `app.*`."
+    ],
     "Redémarrage d'un nœud bloqué (1.0.1)": [
       "Le bouton « Redémarrer le nœud » ne lance plus un redémarrage qui ne finirait jamais : si des processus sont bloqués dans le noyau, le contrôleur refuse et les liste, et l'interface propose un redémarrage FORCÉ (immédiat, écritures vidées sur disque, conteneurs non arrêtés proprement). Un redémarrage normal avec un tel processus laissait la machine injoignable, ni éteinte ni relancée."
     ],
